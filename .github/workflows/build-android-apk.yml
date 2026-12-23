@@ -1,0 +1,47 @@
+name: Build Logistico Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Flutter 3.47.2
+        run: |
+          git clone --depth 1 --branch 3.47.2 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Prepare Android toolchain and packages
+        run: |
+          flutter --disable-analytics
+          flutter config --jdk-dir "$JAVA_HOME"
+          yes | sdkmanager --licenses >/dev/null || true
+          flutter precache --android
+          flutter pub get
+          flutter gen-l10n
+      - name: Build trial APK (ARM64)
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$RUNNER_TEMP/Logistico-Trial.apk"
+          sha256sum "$RUNNER_TEMP/Logistico-Trial.apk"
+      - name: Upload trial APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Logistico-Trial-Android
+          path: ${{ runner.temp }}/Logistico-Trial.apk
+          if-no-files-found: error
+          retention-days: 30
