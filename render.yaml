@@ -1,0 +1,57 @@
+# Trial only: free service, disposable demo data and a private PostgreSQL database.
+services:
+  - type: web
+    name: logistico-linker-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: render-demo
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    autoDeployTrigger: off
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Identity__AllowSelfRegistration
+        value: "false"
+      - key: Seed__AdminEmail
+        value: admin@logistico.local
+      - key: Seed__AdminPassword
+        sync: false
+      - key: Seed__DemoTeam
+        value: "true"
+      - key: Seed__DemoShipments
+        value: "120"
+      - key: RenderPostgres__Host
+        fromDatabase:
+          name: logistico-linker-demo-db
+          property: host
+      - key: RenderPostgres__Port
+        fromDatabase:
+          name: logistico-linker-demo-db
+          property: port
+      - key: RenderPostgres__Database
+        fromDatabase:
+          name: logistico-linker-demo-db
+          property: database
+      - key: RenderPostgres__User
+        fromDatabase:
+          name: logistico-linker-demo-db
+          property: user
+      - key: RenderPostgres__Password
+        fromDatabase:
+          name: logistico-linker-demo-db
+          property: password
+
+databases:
+  - name: logistico-linker-demo-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: logistico
+    user: logistico
+    ipAllowList: []

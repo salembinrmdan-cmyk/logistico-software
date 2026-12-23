@@ -20,6 +20,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseStaticWebAssets();
 
 var connectionString = builder.Configuration.GetConnectionString("Logistico");
+// Render supplies private PostgreSQL credentials separately; keep the password out of source control.
+if (string.IsNullOrWhiteSpace(connectionString)
+    && builder.Configuration["RenderPostgres:Host"] is { Length: > 0 } renderHost)
+{
+    connectionString = new Npgsql.NpgsqlConnectionStringBuilder
+    {
+        Host = renderHost,
+        Port = builder.Configuration.GetValue<int>("RenderPostgres:Port", 5432),
+        Database = builder.Configuration["RenderPostgres:Database"],
+        Username = builder.Configuration["RenderPostgres:User"],
+        Password = builder.Configuration["RenderPostgres:Password"],
+    }.ConnectionString;
+}
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("Connection string 'Logistico' is not configured (ConnectionStrings__Logistico).");
